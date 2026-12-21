@@ -1,0 +1,41 @@
+{
+  "name": "Проверка маршрута дивана — Telegram",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {"rule":{"interval":[{"field":"minutes","minutesInterval":2}]}},
+      "id": "250ec416-587e-4d42-a3ff-385504f471b3",
+      "name": "Каждые две минуты",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0,0]
+    },
+    {
+      "parameters": {},
+      "id": "6abc555b-7c78-4228-9db5-18b911a6b45c",
+      "name": "Ручная проверка",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0,180]
+    },
+    {
+      "parameters": {
+        "method":"POST",
+        "url":"http://route-api:8080/tick",
+        "authentication":"genericCredentialType",
+        "genericAuthType":"httpHeaderAuth",
+        "options":{"timeout":180000}
+      },
+      "id": "ae1f65a9-5122-4d2e-9fe8-a4a6361be061",
+      "name": "Запросы Telegram и расчет",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [280,80]
+    }
+  ],
+  "connections": {
+    "Каждые две минуты":{"main":[[{"node":"Запросы Telegram и расчет","type":"main","index":0}]]},
+    "Ручная проверка":{"main":[[{"node":"Запросы Telegram и расчет","type":"main","index":0}]]}
+  },
+  "settings": {"executionOrder":"v1"}
+}

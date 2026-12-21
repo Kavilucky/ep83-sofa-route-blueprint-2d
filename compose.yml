@@ -1,0 +1,48 @@
+name: sofa-route-checker
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: routes
+      POSTGRES_USER: routes
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U routes -d routes"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  route-api:
+    build: .
+    environment:
+      PGHOST: db
+      PGDATABASE: routes
+      PGUSER: routes
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      ROUTE_API_TOKEN: ${ROUTE_API_TOKEN:?set ROUTE_API_TOKEN}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    ports: ["127.0.0.1:18080:8080"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  n8n:
+    image: ${N8N_IMAGE:-docker.n8n.io/n8nio/n8n:latest}
+    ports: ["127.0.0.1:5678:5678"]
+    environment:
+      N8N_HOST: localhost
+      N8N_PROTOCOL: http
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      GENERIC_TIMEZONE: Europe/Moscow
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      route-api:
+        condition: service_started
+volumes:
+  pg_data:
+  n8n_data:
